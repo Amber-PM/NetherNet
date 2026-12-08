@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 final class HttpRequestParserTest extends TestCase{
 	public function testEverySplitPreservesBodyAndOpaqueId() : void{
 		$body = "v=0\r\no=- 123 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=candidate:1 1 UDP 1 127.0.0.1 1234 typ host\r\n";
-		$wire = "POST /v1/join/opaque%3Aid+%E2%98%83 HTTP/1.1\r\nHost: [::1]:19132\r\nContent-Type: application/sdp\r\nContent-Length: " . strlen($body) . "\r\n\r\n" . $body;
+		$wire = "POST /v1/join/opaque%3Aid+%E2%98%83?version=1.26.70.26 HTTP/1.1\r\nHost: [::1]:19132\r\nContent-Type: application/sdp\r\nContent-Length: " . strlen($body) . "\r\n\r\n" . $body;
 		for($split = 0; $split <= strlen($wire); ++$split){
 			$parser = new HttpRequestParser(new TransportConfig());
 			$parser->feed(substr($wire, 0, $split));
@@ -27,7 +27,7 @@ final class HttpRequestParserTest extends TestCase{
 
 	public function testOneByteFragmentsAndGet() : void{
 		$parser = new HttpRequestParser(new TransportConfig());
-		foreach(str_split("GET /v1/join HTTP/1.1\r\nHost: example.test\r\nX-Unused: first\r\nX-Unused: second\r\n\r\n") as $byte){ $parser->feed($byte); }
+		foreach(str_split("GET /v1/join?version=1.26.70.26 HTTP/1.1\r\nHost: example.test\r\nX-Unused: first\r\nX-Unused: second\r\n\r\n") as $byte){ $parser->feed($byte); }
 		$parser->eof();
 		self::assertSame(['networkId' => null, 'body' => ''], $parser->takeRequest());
 	}
@@ -79,7 +79,7 @@ final class HttpRequestParserTest extends TestCase{
 		yield 'wrong content type' => [str_replace('application/sdp', 'application/sdp-json', $post) . "Content-Length: 3\r\n\r\nabc", 415];
 		yield 'misleading charset' => [str_replace('application/sdp', 'application/sdp; charset=latin1', $post) . "Content-Length: 3\r\n\r\nabc", 415];
 		yield 'unknown parameter' => [str_replace('application/sdp', 'application/sdp; boundary=x', $post) . "Content-Length: 3\r\n\r\nabc", 415];
-		foreach(['id%00', 'id%2fextra', 'id%5cextra', '%252f', 'id%3fextra', 'id%23extra', '%2e%2e', 'id%', 'id%GG', 'id/extra', 'id?x=y', 'id#x', 'id%ff', 'id%7f'] as $id){
+		foreach(['id%00', 'id%2fextra', 'id%5cextra', '%252f', 'id%3fextra', 'id%23extra', '%2e%2e', 'id%', 'id%GG', 'id/extra', 'id#x', 'id?x=y#z', 'id%ff', 'id%7f'] as $id){
 			yield 'path ' . $id => [str_replace('/id ', '/' . $id . ' ', $post) . "Content-Length: 3\r\n\r\nabc", 400];
 		}
 	}

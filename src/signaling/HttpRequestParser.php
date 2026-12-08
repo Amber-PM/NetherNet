@@ -100,8 +100,10 @@ final class HttpRequestParser{
 				if(!in_array(strtolower(trim($option, " \t")), ['close', 'keep-alive'], true)){ throw new HttpException(400); }
 			}
 		}
-		$path = $match[2];
-		if(preg_match('/[\\\\?#\x00-\x20\x7f]/', $path) === 1){ throw new HttpException(400); }
+		$target = $match[2];
+		if(preg_match('/[\\\\#\x00-\x20\x7f]/', $target) === 1){ throw new HttpException(400); }
+		// bedrock adds a query string that we don't use for routing
+		[$path] = explode('?', $target, 2);
 		if($path === '/v1/join'){
 			if($match[1] !== 'GET'){ throw new HttpException(405, 'GET'); }
 		}elseif(str_starts_with($path, '/v1/join/')){
